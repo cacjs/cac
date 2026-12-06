@@ -45,6 +45,10 @@ function toVal(
     old == null ? next : Array.isArray(old) ? old.concat(next) : [old, next]
 }
 
+function isFlag(arg: string): boolean {
+  return arg.startsWith('-') && arg !== '-'
+}
+
 export function mri(args: string[], opts: MriOptions): MriResult {
   // A prototype-less result keeps flags like `--__proto__` or `--toString`
   // as plain own keys, instead of reading or replacing inherited members
@@ -79,7 +83,8 @@ export function mri(args: string[], opts: MriOptions): MriResult {
     let dashes = 0
     while (arg[dashes] === '-') dashes++
 
-    if (dashes === 0) {
+    // A lone `-` is an argument (conventionally stdin or stdout), not a flag
+    if (dashes === 0 || arg === '-') {
       out._.push(arg)
       continue
     }
@@ -96,7 +101,7 @@ export function mri(args: string[], opts: MriOptions): MriResult {
     const val: string | boolean =
       arg.slice(eq + 1) ||
       i + 1 === args.length ||
-      String(args[i + 1]).startsWith('-') ||
+      isFlag(String(args[i + 1])) ||
       args[++i]
 
     // `--foo` is one flag, while `-abc` is three short flags

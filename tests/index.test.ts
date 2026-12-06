@@ -270,6 +270,28 @@ test('ignore inherited members while parsing options', () => {
   })
 })
 
+test('a lone dash is an argument, not a flag', () => {
+  // `-` conventionally means stdin or stdout. It used to be read as a short
+  // flag with no name, which dropped it and swallowed the argument after it
+  const cli = cac()
+  let files: string[] = []
+  cli.command('cat [...files]').action((f) => {
+    files = f
+  })
+  cli.parse(`node bin cat - b.txt`.split(' '))
+  expect(files).toEqual(['-', 'b.txt'])
+
+  cli.parse(`node bin cat a.txt -`.split(' '))
+  expect(files).toEqual(['a.txt', '-'])
+
+  const { args, options } = cac()
+    .option('--out <file>', 'Output file')
+    .option('-v, --verbose', 'Verbose')
+    .parse(`node bin --out - -v - a`.split(' '))
+  expect(args).toEqual(['-', 'a'])
+  expect(options).toEqual({ '--': [], out: '-', v: true, verbose: true })
+})
+
 test('dot-nested option names', () => {
   const cli = cac()
 
