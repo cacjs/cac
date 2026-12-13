@@ -13,7 +13,8 @@ export interface MriResult {
 }
 
 function isNumeric(val: string): boolean {
-  return Number.isFinite(+val)
+  // `+''` and `+' '` are 0, but a blank value is not a number
+  return val.trim() !== '' && Number.isFinite(+val)
 }
 
 function toVal(

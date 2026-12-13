@@ -81,6 +81,16 @@ test('double dashes', () => {
   expect(options['--']).toEqual(['npm', 'test'])
 })
 
+test('blank option values stay strings', () => {
+  const cli = cac()
+
+  cli.option('--sep <sep>', 'Separator').option('--name [name]', 'Name')
+
+  const { options } = cli.parse(['node', 'bin', '--sep', ' ', '--name', ''])
+
+  expect(options).toEqual({ '--': [], sep: ' ', name: '' })
+})
+
 test('default value for negated option', () => {
   const cli = cac()
 
