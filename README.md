@@ -250,7 +250,7 @@ try {
 First you need `@types/node` to be installed as a dev dependency in your project:
 
 ```bash
-npm i @types/node --dev
+npm i --save-dev @types/node
 ```
 
 Then everything just works out of the box:
