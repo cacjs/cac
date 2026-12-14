@@ -304,3 +304,21 @@ test('reads process.argv when called, not when imported', () => {
     process.argv = original
   })
 })
+
+test('empty option value does not consume the next argument', () => {
+  const cli = cac()
+  cli.option('--name <name>', 'name')
+
+  const { args, options } = cli.parse(['node', 'bin', '--name=', 'file.txt'])
+  expect(options.name).toBe('')
+  expect(args).toEqual(['file.txt'])
+
+  const { options: options2 } = cli.parse(['node', 'bin', '--name', ''])
+  expect(options2.name).toBe('')
+})
+
+test('single dash is a positional argument', () => {
+  const cli = cac()
+  const { args } = cli.parse(['node', 'bin', '-', 'file.txt'])
+  expect(args).toEqual(['-', 'file.txt'])
+})
