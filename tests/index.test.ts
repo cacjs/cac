@@ -1,7 +1,7 @@
 import path from 'node:path'
 import process from 'node:process'
 import { x } from 'tinyexec'
-import { describe, expect, onTestFinished, test } from 'vitest'
+import { describe, expect, onTestFinished, test, vi } from 'vitest'
 import cac from '../src/index.ts'
 
 function example(file: string) {
@@ -282,6 +282,28 @@ test('dot-nested option names', () => {
     foo: { bar: 'baz' },
     list: ['a', 'b'],
   })
+})
+
+test('declared dot-nested options reach the command action', () => {
+  const cli = cac()
+  const action = vi.fn()
+  cli
+    .command('build')
+    .option('--env.mode <value>', 'Environment mode')
+    .action(action)
+
+  cli.parse(['node', 'bin', 'build', '--env.mode', 'production'])
+
+  expect(action).toHaveBeenCalledWith({
+    '--': [],
+    env: { mode: 'production' },
+  })
+  expect(() => {
+    cli.parse(['node', 'bin', 'build', '--env', 'production'])
+  }).toThrow('Unknown option')
+  expect(() => {
+    cli.parse(['node', 'bin', 'build', '--unknown', 'value'])
+  }).toThrow('Unknown option `--unknown`')
 })
 
 // https://github.com/cacjs/cac/issues/158
