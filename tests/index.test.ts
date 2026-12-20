@@ -304,3 +304,20 @@ test('reads process.argv when called, not when imported', () => {
     process.argv = original
   })
 })
+
+test('negative number option values', () => {
+  const cli = cac()
+  cli
+    .option('--count [count]', 'count')
+    .option('--verbose', 'verbose')
+    .option('-n [n]', 'n')
+
+  expect(cli.parse(['node', 'bin', '--count', '-5']).options.count).toBe(-5)
+  expect(cli.parse(['node', 'bin', '--count', '-.5']).options.count).toBe(-0.5)
+  expect(cli.parse(['node', 'bin', '-n', '-5']).options.n).toBe(-5)
+
+  // A boolean flag does not consume the number; it stays positional.
+  const parsed = cli.parse(['node', 'bin', '--verbose', '-5'])
+  expect(parsed.options.verbose).toBe(true)
+  expect(parsed.args).toEqual([-5])
+})
