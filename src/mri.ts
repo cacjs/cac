@@ -12,6 +12,8 @@ export interface MriResult {
   [k: string]: any
 }
 
+const NEGATIVE_NUMBER_RE = /^-\d|^-\.\d/
+
 function isNumeric(val: string): boolean {
   return Number.isFinite(+val)
 }
@@ -93,11 +95,14 @@ export function mri(args: string[], opts: MriOptions): MriResult {
     while (eq < arg.length && arg[eq] !== '=') eq++
 
     const name = arg.slice(dashes, eq)
-    const val: string | boolean =
-      arg.slice(eq + 1) ||
-      i + 1 === args.length ||
-      String(args[i + 1]).startsWith('-') ||
-      args[++i]
+    const next = args[i + 1]
+    // A negative number is a value, not a flag: `--count -5` sets count
+    // to -5 instead of setting count to true and inventing a `5` flag.
+    // Boolean flags still do not consume it; toVal returns it to `_`.
+    const nextIsValue =
+      next !== undefined &&
+      (!next.startsWith('-') || NEGATIVE_NUMBER_RE.test(next))
+    const val: string | boolean = arg.slice(eq + 1) || !nextIsValue || args[++i]
 
     // `--foo` is one flag, while `-abc` is three short flags
     // where only the last one takes the value
