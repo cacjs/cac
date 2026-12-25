@@ -48,7 +48,11 @@ export function findAllBrackets(v: string): {
 export function getMriOptions(options: Option[]): MriOptions {
   // `alias` is looked up by user-provided option names inside mri,
   // so it must not inherit from `Object.prototype`
-  const result: MriOptions = { alias: Object.create(null), boolean: [] }
+  const result: MriOptions = {
+    alias: Object.create(null),
+    boolean: [],
+    string: [],
+  }
 
   for (const [index, option] of options.entries()) {
     // We do not set default values in mri options
@@ -76,6 +80,9 @@ export function getMriOptions(options: Option[]): MriOptions {
       } else {
         result.boolean.push(option.names[0])
       }
+    }
+    if (option.config.type?.includes(String)) {
+      result.string.push(...option.names)
     }
   }
 
