@@ -171,6 +171,33 @@ test('array types with transformFunction', () => {
   expect(options.scale).toEqual(true)
 })
 
+test('string options preserve numeric-looking values', () => {
+  const longCli = cac()
+  longCli.option('--chars <value>', 'Characters', { type: [String] })
+
+  const longOptions = longCli.parse(`node bin --chars 01234`.split(' ')).options
+
+  expect(longOptions.chars).toEqual(['01234'])
+
+  const shortCli = cac()
+  shortCli.option('-c, --chars <value>', 'Characters', {
+    type: [String],
+  })
+
+  const shortOptions = shortCli.parse(`node bin -c 01234`.split(' ')).options
+
+  expect(shortOptions.chars).toEqual(['01234'])
+
+  const numberCli = cac()
+  numberCli.option('--port <value>', 'Port', { type: [Number] })
+
+  const numberOptions = numberCli.parse(
+    `node bin --port 3000`.split(' '),
+  ).options
+
+  expect(numberOptions.port).toEqual([3000])
+})
+
 test('throw on unknown options', () => {
   const cli = cac()
 
