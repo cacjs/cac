@@ -318,9 +318,11 @@ The option also accepts a third argument `config` for additional option config:
 - `config.default`: Default value for the option.
 - `config.type`: `any[]` When set to `[]`, the option value returns an array type. You can also use a conversion function such as `[String]`, which will invoke the option value with `String`.
 
-#### cli.parse(argv?)
+#### cli.parse(argv?, options?)
 
-- Type: `(argv = process.argv) => ParsedArgv`
+- Type: `(argv?: string[], options?: { run?: boolean }) => ParsedArgv`
+
+When `argv` is omitted, CAC reads the runtime's `process.argv`. Use `{ run: false }` to parse without invoking the matched command's action.
 
 ```ts
 interface ParsedArgv {
@@ -345,10 +347,10 @@ Output version number when `-v, --version` flag appears.
 
 Output help message when `-h, --help` flag appears.
 
-Optional `callback` allows post-processing of help text before it is displayed:
+Optional `callback` allows post-processing of help text before it is displayed. It can mutate the sections in place or return a replacement array:
 
 ```ts
-type HelpCallback = (sections: HelpSection[]) => void
+type HelpCallback = (sections: HelpSection[]) => void | HelpSection[]
 
 interface HelpSection {
   title?: string
@@ -358,9 +360,9 @@ interface HelpSection {
 
 #### cli.outputHelp()
 
-- Type: `() => CLI`
+- Type: `() => void`
 
-Output help message.
+Output help for the matched command, or global help if no command is matched.
 
 #### cli.usage(text)
 
