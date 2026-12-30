@@ -41,8 +41,11 @@ function toVal(
 
   // `out` has no prototype, so `old` is never an inherited member
   const old = out[key]
-  out[key] =
-    old == null ? next : Array.isArray(old) ? old.concat(next) : [old, next]
+  if (Array.isArray(old)) {
+    old.push(next)
+  } else {
+    out[key] = old == null ? next : [old, next]
+  }
 }
 
 export function mri(args: string[], opts: MriOptions): MriResult {
