@@ -5,6 +5,7 @@
 export interface MriOptions {
   alias: Record<string, string[]>
   boolean: string[]
+  string: string[]
 }
 
 export interface MriResult {
@@ -21,9 +22,15 @@ function toVal(
   key: string,
   val: string | boolean,
   booleans: string[],
+  strings: string[],
 ): void {
   let next: string | number | boolean
   if (typeof val === 'boolean') {
+    next = val
+  } else if (strings.includes(key)) {
+    // A string-typed option must keep its raw text: coercing "01234"
+    // to 1234 first would drop the leading zero before the caller's
+    // `type: [String]` transform ever runs.
     next = val
   } else if (booleans.includes(key)) {
     if (val === 'false') {
@@ -68,6 +75,12 @@ export function mri(args: string[], opts: MriOptions): MriResult {
     if (list) booleans.push(...list)
   }
 
+  const strings = [...(opts.string || [])]
+  for (const name of opts.string || []) {
+    const list = aliases[name]
+    if (list) strings.push(...list)
+  }
+
   for (let i = 0; i < args.length; i++) {
     const arg = args[i]
 
@@ -103,7 +116,7 @@ export function mri(args: string[], opts: MriOptions): MriResult {
     // where only the last one takes the value
     const names = dashes === 2 ? [name] : name.split('')
     for (const [idx, flag] of names.entries()) {
-      toVal(out, flag, idx + 1 < names.length || val, booleans)
+      toVal(out, flag, idx + 1 < names.length || val, booleans, strings)
     }
   }
 

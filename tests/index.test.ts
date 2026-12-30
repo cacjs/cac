@@ -171,6 +171,21 @@ test('array types with transformFunction', () => {
   expect(options.scale).toEqual(true)
 })
 
+test('String-typed option keeps leading zeros', () => {
+  const cli = cac()
+
+  cli
+    .command('', '')
+    .option('-c, --chars <chars>', 'Characters', { type: [String] })
+    .action(() => {})
+
+  const { options } = cli.parse(`node bin -c 01234`.split(' '))
+  expect(options.chars).toEqual(['01234'])
+  // The short alias keeps the raw value (setByType only transforms the
+  // canonical name); the leading zero must survive there too.
+  expect(options.c).toEqual('01234')
+})
+
 test('throw on unknown options', () => {
   const cli = cac()
 
