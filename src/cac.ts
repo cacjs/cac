@@ -23,6 +23,8 @@ interface ParsedArgv {
   }
 }
 
+const parseGenerations = new WeakMap<CAC, number>()
+
 export class CAC extends EventTarget {
   /** The program name to display in help and version message */
   name: string
@@ -154,12 +156,8 @@ export class CAC extends EventTarget {
   ) {
     this.args = args
     this.options = options
-    if (matchedCommand) {
-      this.matchedCommand = matchedCommand
-    }
-    if (matchedCommandName) {
-      this.matchedCommandName = matchedCommandName
-    }
+    this.matchedCommand = matchedCommand
+    this.matchedCommandName = matchedCommandName || undefined
     return this
   }
 
@@ -180,6 +178,13 @@ export class CAC extends EventTarget {
       run?: boolean | undefined
     } = {},
   ): ParsedArgv {
+    const generation = (parseGenerations.get(this) ?? 0) + 1
+    parseGenerations.set(this, generation)
+    this.rawArgs = []
+    this.args = []
+    this.options = {}
+    this.unsetMatchedCommand()
+
     if (!argv) {
       const runtimeProcessArgs = getRuntimeProcessArgs()
       if (!runtimeProcessArgs) {
@@ -190,16 +195,25 @@ export class CAC extends EventTarget {
       argv = runtimeProcessArgs
     }
 
-    this.rawArgs = argv
+    const resolvedArgv = argv
+    this.rawArgs = resolvedArgv
     if (!this.name) {
-      this.name = argv[1] ? getFileName(argv[1]) : 'cli'
+      this.name = resolvedArgv[1] ? getFileName(resolvedArgv[1]) : 'cli'
+    }
+
+    const parseArgs = (command?: Command): ParsedArgv | undefined => {
+      const parsed = this.mri(resolvedArgv.slice(2), command)
+      return parseGenerations.get(this) === generation ? parsed : undefined
     }
 
     let shouldParse = true
 
     // Search sub-commands
     for (const command of this.commands) {
-      const parsed = this.mri(argv.slice(2), command)
+      const parsed = parseArgs(command)
+      if (!parsed) {
+        return { args: this.args, options: this.options }
+      }
 
       const commandName = parsed.args[0]
       if (command.isMatched(commandName)) {
@@ -212,6 +226,9 @@ export class CAC extends EventTarget {
         this.dispatchEvent(
           new CustomEvent(`command:${commandName}`, { detail: command }),
         )
+        if (parseGenerations.get(this) !== generation) {
+          return { args: this.args, options: this.options }
+        }
       }
     }
 
@@ -220,20 +237,32 @@ export class CAC extends EventTarget {
       for (const command of this.commands) {
         if (command.isDefaultCommand) {
           shouldParse = false
-          const parsed = this.mri(argv.slice(2), command)
+          const parsed = parseArgs(command)
+          if (!parsed) {
+            return { args: this.args, options: this.options }
+          }
           this.setParsedInfo(parsed, command)
           this.dispatchEvent(new CustomEvent('command:!', { detail: command }))
+          if (parseGenerations.get(this) !== generation) {
+            return { args: this.args, options: this.options }
+          }
         }
       }
     }
 
     if (shouldParse) {
-      const parsed = this.mri(argv.slice(2))
+      const parsed = parseArgs()
+      if (!parsed) {
+        return { args: this.args, options: this.options }
+      }
       this.setParsedInfo(parsed)
     }
 
     if (this.options.help && this.showHelpOnExit) {
       this.outputHelp()
+      if (parseGenerations.get(this) !== generation) {
+        return { args: this.args, options: this.options }
+      }
       run = false
       this.unsetMatchedCommand()
     }
@@ -254,7 +283,11 @@ export class CAC extends EventTarget {
       this.runMatchedCommand()
     }
 
-    if (!this.matchedCommand && this.args[0]) {
+    if (
+      parseGenerations.get(this) === generation &&
+      !this.matchedCommand &&
+      this.args[0]
+    ) {
       this.dispatchEvent(new CustomEvent('command:*', { detail: this.args[0] }))
     }
 
