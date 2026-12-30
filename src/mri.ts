@@ -13,7 +13,8 @@ export interface MriResult {
 }
 
 function isNumeric(val: string): boolean {
-  return Number.isFinite(+val)
+  // `+''` and `+' '` are both 0, but an empty/blank value is a string
+  return val.trim() !== '' && Number.isFinite(+val)
 }
 
 function toVal(
@@ -79,7 +80,7 @@ export function mri(args: string[], opts: MriOptions): MriResult {
     let dashes = 0
     while (arg[dashes] === '-') dashes++
 
-    if (dashes === 0) {
+    if (dashes === 0 || arg === '-') {
       out._.push(arg)
       continue
     }
@@ -93,11 +94,14 @@ export function mri(args: string[], opts: MriOptions): MriResult {
     while (eq < arg.length && arg[eq] !== '=') eq++
 
     const name = arg.slice(dashes, eq)
+    // An explicit `=` always provides the value, even when it is empty
+    // (`--foo=`), so it must not consume the following argument.
     const val: string | boolean =
-      arg.slice(eq + 1) ||
-      i + 1 === args.length ||
-      String(args[i + 1]).startsWith('-') ||
-      args[++i]
+      eq < arg.length
+        ? arg.slice(eq + 1)
+        : i + 1 === args.length || String(args[i + 1]).startsWith('-')
+          ? true
+          : args[++i]
 
     // `--foo` is one flag, while `-abc` is three short flags
     // where only the last one takes the value
