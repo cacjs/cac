@@ -304,3 +304,16 @@ test('reads process.argv when called, not when imported', () => {
     process.argv = original
   })
 })
+
+test('option with multiple single-letter dash segments is camelcased', () => {
+  const cli = cac()
+  let received: any
+  cli
+    .command('build', 'Build')
+    .option('--a-b-c', 'abc')
+    .action((options) => {
+      received = options
+    })
+  cli.parse(['node', 'bin', 'build', '--a-b-c'])
+  expect(received.aBC).toBe(true)
+})

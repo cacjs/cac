@@ -91,9 +91,11 @@ export function padRight(str: string, length: number): string {
 }
 
 export function camelcase(input: string): string {
-  return input.replaceAll(/([a-z])-([a-z])/g, (_, p1, p2) => {
-    return p1 + p2.toUpperCase()
-  })
+  // Match only the dash and the following letter so consecutive
+  // single-letter segments are all converted: `a-b-c` -> `aBC`.
+  // (Capturing the preceding letter as well would consume it and
+  // skip the next segment.)
+  return input.replaceAll(/-([a-z])/g, (_, p1) => p1.toUpperCase())
 }
 
 const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
