@@ -280,16 +280,11 @@ export class CAC extends EventTarget {
       argv = argv.slice(0, doubleDashesIndex)
     }
 
-    let parsed: Record<string, any> = mri(argv, mriOptions)
-    parsed = Object.keys(parsed).reduce(
-      (res, name) => {
-        return {
-          ...res,
-          [camelcaseOptionName(name)]: parsed[name],
-        }
-      },
-      { _: [] },
-    )
+    const raw = mri(argv, mriOptions)
+    const parsed: Record<string, any> = Object.create(null)
+    for (const [name, value] of Object.entries(raw)) {
+      parsed[camelcaseOptionName(name)] = value
+    }
 
     const args = parsed._
 

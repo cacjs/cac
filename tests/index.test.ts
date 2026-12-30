@@ -270,6 +270,24 @@ test('ignore inherited members while parsing options', () => {
   })
 })
 
+test('keeps repeated values in order and normalizes keys before nesting', () => {
+  const { args, options } = cac().parse([
+    'node',
+    'bin',
+    'build',
+    '--external=foo',
+    '--build-env.API_URL=first',
+    '--external=bar',
+    '--build-env.NODE_ENV=production',
+    '--external=foo',
+    '--buildEnv.API_URL=last',
+  ])
+
+  expect(args).toEqual(['build'])
+  expect(options.external).toEqual(['foo', 'bar', 'foo'])
+  expect(options.buildEnv).toEqual({ API_URL: 'last', NODE_ENV: 'production' })
+})
+
 test('dot-nested option names', () => {
   const cli = cac()
 
