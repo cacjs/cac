@@ -133,10 +133,12 @@ export class Command {
    * Check if an option is registered in this command
    * @param name Option name
    */
-  hasOption(name: string): Option | undefined {
+  hasOption(name: string, includeNested = false): Option | undefined {
     name = name.split('.', 1)[0]
     return this.options.find((option) => {
-      return option.names.includes(name)
+      return option.names.some(
+        (alias) => (includeNested ? alias.split('.', 1)[0] : alias) === name,
+      )
     })
   }
 
@@ -274,11 +276,12 @@ export class Command {
     const { options, globalCommand } = this.cli
 
     if (!this.config.allowUnknownOptions) {
-      for (const name of Object.keys(options)) {
+      for (const [name, value] of Object.entries(options)) {
+        const isNested = value !== null && typeof value === 'object'
         if (
           name !== '--' &&
-          !this.hasOption(name) &&
-          !globalCommand.hasOption(name)
+          !this.hasOption(name, isNested) &&
+          !globalCommand.hasOption(name, isNested)
         ) {
           throw new CACError(
             `Unknown option \`${name.length > 1 ? `--${name}` : `-${name}`}\``,
