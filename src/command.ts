@@ -209,7 +209,8 @@ export class Command {
             return `  ${padRight(option.rawName, longestOptionName.length)}  ${
               option.description
             } ${
-              option.config.default === undefined
+              option.config.default === undefined ||
+              (option.negated && option.config.default === true)
                 ? ''
                 : `(default: ${option.config.default})`
             }`
