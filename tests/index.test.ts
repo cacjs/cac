@@ -1,7 +1,7 @@
 import path from 'node:path'
 import process from 'node:process'
 import { x } from 'tinyexec'
-import { describe, expect, onTestFinished, test } from 'vitest'
+import { describe, expect, onTestFinished, test, vi } from 'vitest'
 import cac from '../src/index.ts'
 
 function example(file: string) {
@@ -90,6 +90,23 @@ test('default value for negated option', () => {
   const { options } = cli.parse(`node bin`.split(' '))
 
   expect(options).toEqual({ '--': [], clearScreen: true, aB: true, cD: true })
+})
+
+test('negated option help does not show implicit default', () => {
+  const cli = cac('bin')
+  const info = vi.spyOn(console, 'info').mockImplementation(() => {})
+  onTestFinished(() => info.mockRestore())
+
+  cli.option('--no-clean', "Don't clean output directory")
+  cli.option('--cache', 'Use cache', { default: true })
+  cli.outputHelp()
+
+  const output = info.mock.calls.flat().join('\n')
+  expect(output).toContain("--no-clean  Don't clean output directory")
+  expect(output).not.toContain(
+    "--no-clean  Don't clean output directory (default: true)",
+  )
+  expect(output).toContain('--cache     Use cache (default: true)')
 })
 
 test('negated option validation', () => {
