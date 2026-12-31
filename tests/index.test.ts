@@ -1,7 +1,7 @@
 import path from 'node:path'
 import process from 'node:process'
 import { x } from 'tinyexec'
-import { describe, expect, onTestFinished, test } from 'vitest'
+import { describe, expect, onTestFinished, test, vi } from 'vitest'
 import cac from '../src/index.ts'
 
 function example(file: string) {
@@ -193,6 +193,38 @@ test('throw on unused args', () => {
   expect(() => {
     cli.parse(`node bin build app.js foo bar`.split(' '))
   }).toThrowError('Unused args: `foo`, `bar`')
+})
+
+describe('unknown command events', () => {
+  test.each([
+    { command: 'lint <file>', args: ['lint', 'app.ts', '--help'] },
+    { command: '[file]', args: ['app.ts', '--version'] },
+  ])('does not report a positional argument for $args', ({ command, args }) => {
+    const cli = cac().help().version('1.0.0')
+    const action = vi.fn()
+    const unknown = vi.fn()
+    cli.command(command).action(action)
+    cli.addEventListener('command:*', unknown)
+
+    cli.parse(['node', 'bin', ...args])
+
+    expect(unknown).not.toHaveBeenCalled()
+    expect(action).not.toHaveBeenCalled()
+    expect(cli.matchedCommand).toBeUndefined()
+  })
+
+  test('still reports an unknown command with --help', () => {
+    const cli = cac().help()
+    const unknown = vi.fn()
+    cli.command('lint <file>')
+    cli.addEventListener('command:*', unknown)
+
+    cli.parse(['node', 'bin', 'typo', '--help'])
+
+    expect(unknown).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ detail: 'typo' }),
+    )
+  })
 })
 
 describe('--version in help message', () => {
