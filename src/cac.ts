@@ -195,7 +195,7 @@ export class CAC extends EventTarget {
       this.name = argv[1] ? getFileName(argv[1]) : 'cli'
     }
 
-    let shouldParse = true
+    let commandMatched = false
 
     // Search sub-commands
     for (const command of this.commands) {
@@ -203,7 +203,7 @@ export class CAC extends EventTarget {
 
       const commandName = parsed.args[0]
       if (command.isMatched(commandName)) {
-        shouldParse = false
+        commandMatched = true
         const parsedInfo = {
           ...parsed,
           args: parsed.args.slice(1),
@@ -215,11 +215,11 @@ export class CAC extends EventTarget {
       }
     }
 
-    if (shouldParse) {
+    if (!commandMatched) {
       // Search the default command
       for (const command of this.commands) {
         if (command.isDefaultCommand) {
-          shouldParse = false
+          commandMatched = true
           const parsed = this.mri(argv.slice(2), command)
           this.setParsedInfo(parsed, command)
           this.dispatchEvent(new CustomEvent('command:!', { detail: command }))
@@ -227,7 +227,7 @@ export class CAC extends EventTarget {
       }
     }
 
-    if (shouldParse) {
+    if (!commandMatched) {
       const parsed = this.mri(argv.slice(2))
       this.setParsedInfo(parsed)
     }
@@ -254,7 +254,7 @@ export class CAC extends EventTarget {
       this.runMatchedCommand()
     }
 
-    if (!this.matchedCommand && this.args[0]) {
+    if (!commandMatched && this.args[0]) {
       this.dispatchEvent(new CustomEvent('command:*', { detail: this.args[0] }))
     }
 
