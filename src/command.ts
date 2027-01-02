@@ -280,8 +280,17 @@ export class Command {
           !this.hasOption(name) &&
           !globalCommand.hasOption(name)
         ) {
+          const knownNames = [
+            ...this.options,
+            ...globalCommand.options,
+          ].flatMap((option) => option.names)
+          const suggestion = findSimilarName(name, knownNames)
           throw new CACError(
-            `Unknown option \`${name.length > 1 ? `--${name}` : `-${name}`}\``,
+            `Unknown option \`${formatOptionName(name)}\`${
+              suggestion
+                ? `, did you mean \`${formatOptionName(suggestion)}\`?`
+                : ''
+            }`,
           )
         }
       }
@@ -323,6 +332,51 @@ export class Command {
       throw new CACError(`Unused args: ${argsString}`)
     }
   }
+}
+
+function formatOptionName(name: string): string {
+  return name.length > 1 ? `--${name}` : `-${name}`
+}
+
+/**
+ * Find the known option name closest to an unknown one, so a typo like
+ * `--confg` can suggest `--config`. Returns nothing when no name is
+ * close enough for the suggestion to be useful.
+ */
+function findSimilarName(
+  name: string,
+  knownNames: string[],
+): string | undefined {
+  let best: string | undefined
+  let bestDistance = Infinity
+  for (const knownName of knownNames) {
+    const distance = editDistance(name, knownName)
+    if (distance < bestDistance) {
+      best = knownName
+      bestDistance = distance
+    }
+  }
+  if (!best) return undefined
+  const maxDistance = best.length >= 4 ? 2 : 1
+  return bestDistance <= maxDistance ? best : undefined
+}
+
+function editDistance(a: string, b: string): number {
+  const distances = Array.from({ length: a.length + 1 }, (_, i) => i)
+  for (let j = 1; j <= b.length; j++) {
+    let previous = distances[0]
+    distances[0] = j
+    for (let i = 1; i <= a.length; i++) {
+      const current = distances[i]
+      distances[i] = Math.min(
+        distances[i] + 1,
+        distances[i - 1] + 1,
+        previous + (a[i - 1] === b[j - 1] ? 0 : 1),
+      )
+      previous = current
+    }
+  }
+  return distances[a.length]
 }
 
 export class GlobalCommand extends Command {
