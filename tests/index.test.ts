@@ -185,6 +185,29 @@ test('throw on unknown options', () => {
   }).toThrowError('Unknown option `--xx`')
 })
 
+test('suggest a similar option for unknown options', () => {
+  const cli = cac()
+
+  cli
+    .command('build [entry]', 'Build your app')
+    .option('--foo', 'foo')
+    .option('--config <file>', 'config file')
+    .action(() => {})
+
+  expect(() => {
+    cli.parse(`node bin build app.js --fo`.split(' '))
+  }).toThrowError('Unknown option `--fo`, did you mean `--foo`?')
+
+  expect(() => {
+    cli.parse(`node bin build app.js --confg config.js`.split(' '))
+  }).toThrowError('Unknown option `--confg`, did you mean `--config`?')
+
+  // Nothing close enough, so no suggestion is offered
+  expect(() => {
+    cli.parse(`node bin build app.js --zzzz`.split(' '))
+  }).toThrowError(/^Unknown option `--zzzz`$/)
+})
+
 test('throw on unused args', () => {
   const cli = cac()
 
